@@ -1,8 +1,7 @@
-:root{color-scheme:light dark;
---bg:light-dark(#fff7f9,#1a0f15);--panel:light-dark(#ffffff,#26161f);--ink:light-dark(#2a1320,#f8e9ef);--mute:light-dark(#86677a,#b796a8);
---line:light-dark(#f0d9e2,#3c2431);--berry:#8c1d52;--berry2:light-dark(#8c1d52,#e0699f);--blush:light-dark(#fbe1ea,#3a1d2c);--acc:#ff7a45;--ok:light-dark(#2f8f6b,#6fd3a9);
---c1:#f6b8d0;--c2:#ff7a45;--c3:#e98fb3;--c4:#5fae8b}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;
+--bg:#1c1220;--panel:#271a2c;--ink:#f6e8ee;--mute:#b99aae;
+--line:#3a2840;--berry:#b14a78;--berry2:#f3b9cf;--blush:#3a2440;--acc:#f2a98a;--ok:#7fd1a8;
+--c1:#f3b9cf;--c2:#f2a98a;--c3:#c98bb0;--c4:#7fd1a8}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Outfit,system-ui,sans-serif;line-height:1.1;margin:0}
@@ -102,7 +101,7 @@ ul.list li.done .t>span{text-decoration:line-through;color:var(--mute)}
 .cal button.sel{outline:3px solid var(--berry2);outline-offset:-3px}
 .cal button.per{background:var(--berry);color:#fff}
 .cal button.pred{background:transparent;border:2px dashed var(--berry2)}
-.cal button.fert{background:light-dark(#e3f4ec,#183128)}
+.cal button.fert{background:#1f3a31}
 .dots{display:flex;gap:2px;height:6px}
 .dots i{width:6px;height:6px;border-radius:50%;background:var(--acc)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:12px}
@@ -199,3 +198,25 @@ nav .acct+.sync{margin-top:10px}
 #acctm{display:none;position:fixed;top:10px;right:10px;z-index:6}
 @media(max-width:860px){nav .acct{display:none}#acctm{display:inline-flex}}
 body.locked #acctm{display:none}
+
+/* Nuit prune */
+nav{background:#150d18;border-right:1px solid var(--line)}
+nav a{color:#d9bfcd}
+nav a.on{background:var(--berry2);color:#1c1220}
+nav .sync{color:#a98a9d}
+.hero{background:linear-gradient(135deg,#3b1d3c,#2a1830);border:1px solid #4a2c4c}
+.btn{background:var(--berry2);color:#1c1220}
+.btn.ghost{background:var(--blush);color:var(--berry2)}
+.card{box-shadow:0 10px 30px #0000002e}
+.head h1{color:var(--ink)}
+input,select,textarea{background:#1f1424;color:var(--ink)}
+input::placeholder,textarea::placeholder{color:#8f7486}
+::-webkit-calendar-picker-indicator{filter:invert(.85)}
+.cal button.per{background:var(--berry);color:#fff}
+.cal button.fert{background:#1f3a31}
+.autherr{color:#ff9fbf}
+.tools,.page,.paper,.meal,.week button,.sw button{background:var(--panel)}
+dialog{background:#271a2c;color:var(--ink)}
+.seg5{display:flex;flex-wrap:wrap;gap:6px}
+.seg5 .pill{flex:1 1 auto;padding:8px 10px}
+.drops{gap:2px}.drops button{width:28px}
