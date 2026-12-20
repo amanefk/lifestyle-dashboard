@@ -158,13 +158,45 @@ function bump(){clearTimeout(idleT);idleT=setTimeout(()=>{if(ready){toast('Sessi
 /* ---------- stickers (images perso, bucket privé) ---------- */
 const STK={};
 function heroStk(){const st=(settings().stickers||[]).slice(0,2).filter(x=>STK[x.path]);return st.length?`<div class="stk">${st.map(x=>`<img alt="" src="${STK[x.path]}">`).join('')}</div>`:''}
-async function loadStickers(){for(const x of settings().stickers||[]){if(STK[x.path])continue;const {data,error}=await sb.storage.from('dash-stickers').download(x.path);if(!error&&data)STK[x.path]=URL.createObjectURL(data)}render(true)}
+// Détoure les images dont le fond blanc (ou le damier gris/blanc) est « imprimé » dans le PNG :
+// on part des bords et on efface les pixels clairs et peu colorés qui touchent le bord.
+async function cleanImg(blob){return URL.createObjectURL(await cleanBlob(blob))}
+async function cleanBlob(blob){
+ try{
+  const bm=await createImageBitmap(blob),k=Math.min(1,700/Math.max(bm.width,bm.height));
+  const w=Math.max(1,Math.round(bm.width*k)),h=Math.max(1,Math.round(bm.height*k));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0,w,h);
+  const im=x.getImageData(0,0,w,h),d=im.data,N=w*h;
+  const corners=[0,w-1,(h-1)*w,N-1];if(corners.every(i=>d[i*4+3]<20))return blob;
+  const bg=i=>{const r=d[i*4],g=d[i*4+1],b=d[i*4+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);return d[i*4+3]<20||(mn>178&&mx-mn<22)};
+  const seen=new Uint8Array(N),st=[];
+  for(let i=0;i<w;i++){st.push(i,N-w+i)}for(let j=0;j<h;j++){st.push(j*w,j*w+w-1)}
+  while(st.length){const i=st.pop();if(seen[i]||!bg(i))continue;seen[i]=1;const px=i%w;if(px>0)st.push(i-1);if(px<w-1)st.push(i+1);if(i>=w)st.push(i-w);if(i<N-w)st.push(i+w)}
+  for(let i=0;i<N;i++){if(seen[i]){d[i*4+3]=0;continue}
+   const px=i%w;const nb=(px>0&&seen[i-1])||(px<w-1&&seen[i+1])||(i>=w&&seen[i-w])||(i<N-w&&seen[i+w]);
+   if(nb){const l=(d[i*4]+d[i*4+1]+d[i*4+2])/3;if(l>150)d[i*4+3]=Math.round(d[i*4+3]*Math.max(.25,(255-l)/105))}}
+  x.putImageData(im,0,0);
+  const out=await new Promise(r=>c.toBlob(r,'image/png'));return out||blob;
+ }catch(e){console.error(e);return blob}
+}
+async function loadStickers(){for(const x of settings().stickers||[]){if(STK[x.path])continue;const {data,error}=await sb.storage.from('dash-stickers').download(x.path);if(!error&&data)STK[x.path]=await cleanImg(data)}render(true)}
+// Déco : les stickers sont répartis dans chaque page (en-tête, coins de cartes, coin de l'écran).
+function decorate(){
+ const L=(settings().stickers||[]).map(x=>STK[x.path]).filter(Boolean);if(!L.length)return;
+ const vi=VIEWS.findIndex(v=>v[0]===view),pick=n=>L[(vi*2+n)%L.length];
+ const img=(src,cls,rot)=>{const i=document.createElement('img');i.src=src;i.alt='';i.className=cls;i.style.setProperty('--r',rot+'deg');i.setAttribute('aria-hidden','true');return i};
+ const hd=$('#main .head');if(hd&&view!=='aujourdhui'){const d=document.createElement('div');d.className='hd-stk';d.append(img(pick(0),'',-6));if(L.length>1)d.append(img(pick(1),'',7));hd.firstElementChild.after(d)}
+ const cards=[...document.querySelectorAll('#main .card:not(.hero)')];
+ [[1,'cs-br',8],[4,'cs-br',-7],[8,'cs-br',6]].forEach(([n,cls,r],j)=>{const c=cards[n]||(j===0?cards[0]:null);if(c&&!c.querySelector('.cs')){c.classList.add('has-cs');c.append(img(pick(2+j),'cs '+cls,r))}});
+ const ft=$('#main .foot');if(ft){ft.classList.add('has-stk');ft.append(img(pick(5),'ft-stk',-5))}
+}
 async function addSticker(file){
  if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type)||file.size>2097152){toast('Image PNG, JPG, WebP ou GIF de 2 Mo maximum');return}
+ const cleaned=await cleanBlob(file);if(cleaned!==file)file=new File([cleaned],'s.png',{type:'image/png'});const cu=URL.createObjectURL(file);
  const path=userId+'/'+uid()+'.'+file.type.split('/')[1];
  const {error}=await sb.storage.from('dash-stickers').upload(path,file,{contentType:file.type,upsert:false});
  if(error){toast('Envoi impossible : '+error.message);return}
- STK[path]=URL.createObjectURL(file);setSettings({stickers:[...(settings().stickers||[]),{path}]});acctDlg();
+ STK[path]=cu;setSettings({stickers:[...(settings().stickers||[]),{path}]});acctDlg();
 }
 async function delSticker(path){await sb.storage.from('dash-stickers').remove([path]);setSettings({stickers:(settings().stickers||[]).filter(x=>x.path!==path)});acctDlg()}
 document.addEventListener('change',e=>{if(e.target.id==='stkf'&&e.target.files[0])addSticker(e.target.files[0])});
@@ -173,7 +205,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-stkdel]');
 /* ---------- sauvegarde ---------- */
 function acctDlg(){
  openDlg(`<h2 style="margin-bottom:14px">Mon compte</h2><p class="mute" style="margin:0 0 14px">Tes données sont stockées dans ta base Supabase, protégées par ton mot de passe et ta double authentification.</p>
- <h3 style="margin:0 0 6px">Mes stickers</h3><p class="mute" style="margin:0;font-size:13px">Ajoute tes images préférées (Hello Kitty, Kuromi…). Les 2 premières s'affichent sur Aujourd'hui, la 3e dans le menu. Elles restent privées.</p>
+ <h3 style="margin:0 0 6px">Mes stickers</h3><p class="mute" style="margin:0;font-size:13px">Ajoute tes images préférées (Hello Kitty, Kuromi…). Elles décorent toutes les pages, et le fond blanc est retiré automatiquement. Elles restent privées.</p>
  <div class="stkl">${(settings().stickers||[]).map(x=>`<div>${STK[x.path]?`<img alt="" src="${STK[x.path]}">`:'<span class="mute">…</span>'}<button type="button" data-stkdel="${esc(x.path)}" aria-label="Retirer">×</button></div>`).join('')}</div>
  <label class="btn ghost sm" style="cursor:pointer;margin-bottom:16px">+ Ajouter une image<input type="file" id="stkf" accept="image/png,image/jpeg,image/webp,image/gif" style="position:absolute;opacity:0;width:1px;height:1px"></label>
  <div class="row" style="margin-bottom:12px"><button type="button" class="btn ghost" data-acct="export">Télécharger une sauvegarde</button><label class="btn ghost" style="cursor:pointer">Importer une sauvegarde<input type="file" id="bkp" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
@@ -484,6 +516,7 @@ function render(soft){
  deferred=false;
  $('#nav').innerHTML=navHTML();
  $('#main').innerHTML=RENDER[view]()+'<p class="foot">Dis-moi ce que tu veux ajouter ou changer, on affine au fur et à mesure.</p>';
+ decorate();
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(deferred&&!editing())render()},0));
 function route(){if(!ready)return;saveNote();const h=location.hash.slice(1);view=RENDER[h]?h:'aujourdhui';render();scrollTo(0,0)}

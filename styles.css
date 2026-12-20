@@ -265,3 +265,17 @@ nav .side-stk+.acct{margin-top:10px}
 .today .stk img{max-height:110px;max-width:110px}
 @media(max-width:700px){.today .deco{display:none}.today .stat{gap:12px}.today svg.stones{width:110px;height:118px}}
 .legend2 i{flex:none}.legend2 li{white-space:nowrap}
+/* stickers déco */
+.hd-stk{display:flex;align-items:flex-end;gap:4px;margin-right:auto;margin-left:8px}
+.hd-stk img{height:84px;max-width:110px;object-fit:contain;transform:rotate(var(--r));filter:drop-shadow(0 8px 16px #0009)}
+.card.has-cs{position:relative}
+.cs{position:absolute;width:70px;height:70px;object-fit:contain;transform:rotate(var(--r));pointer-events:none;filter:drop-shadow(0 8px 16px #000a);z-index:2}
+.cs-br{right:-8px;bottom:-16px}
+.cs-bl{left:-14px;bottom:-22px}
+body.locked .hd-stk{display:none}
+.card.has-cs{padding-bottom:52px}
+.foot.has-stk{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ft-stk{width:110px;height:110px;object-fit:contain;transform:rotate(var(--r));filter:drop-shadow(0 10px 20px #000a);flex:none}
+@media(max-width:700px){.hd-stk img{height:60px}.cs{width:58px;height:58px}}
+.today .stat{gap:12px}.today .stk img{max-height:92px;max-width:92px}
+@media(max-width:1250px) and (min-width:701px){.today .stk{display:none}}
