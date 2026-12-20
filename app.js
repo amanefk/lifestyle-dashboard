@@ -27,6 +27,9 @@ soins:'<path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/><path d="M9.5 
 notes:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h5"/>',
 argent:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><circle cx="16" cy="14.5" r="1.3"/>',
 cycle:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8"/><circle cx="12" cy="12" r="2.5"/>'};
+const BOW='<svg viewBox="0 0 60 44" aria-hidden="true"><path d="M30 22C22 8 6 4 4 14s8 22 26 8z" fill="#f6a5c8" stroke="#2a1a24" stroke-width="2.5" stroke-linejoin="round"/><path d="M30 22C38 8 54 4 56 14s-8 22-26 8z" fill="#f6a5c8" stroke="#2a1a24" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 30l-6 12 8-3 4 4M36 30l6 12-8-3-4 4" fill="#f6a5c8" stroke="#2a1a24" stroke-width="2.5" stroke-linejoin="round"/><circle cx="30" cy="22" r="6.5" fill="#ffd0e3" stroke="#2a1a24" stroke-width="2.5"/></svg>';
+const SKULL='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5c-8 0-13 5.5-13 12.5 0 4 1.8 6.8 4.5 8.5V31a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-5c2.7-1.7 4.5-4.5 4.5-8.5C33 10.5 28 5 20 5z" fill="#f4eef2" stroke="#16121a" stroke-width="2.2"/><circle cx="14.5" cy="18.5" r="3.4" fill="#16121a"/><circle cx="25.5" cy="18.5" r="3.4" fill="#16121a"/><path d="M18.5 25l1.5-2.2 1.5 2.2z" fill="#16121a"/><path d="M15 33v-3.5M20 33v-3.5M25 33v-3.5" stroke="#16121a" stroke-width="2"/></svg>';
+const STAR=c=>`<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l2.4 6.6L19 10l-6.6 2.4L10 19l-2.4-6.6L1 10l6.6-2.4z" fill="${c}"/></svg>`;
 const VIEWS=[['aujourdhui',"Aujourd'hui"],['calendrier','Calendrier'],['courses','Courses'],['soins','Cheveux & peau'],['notes','Notes'],['argent','Argent'],['cycle','Cycle']];
 
 const DEF_SETTINGS={budget:1200,cycleLen:28,periodLen:5,
@@ -37,7 +40,7 @@ const DEF_SETTINGS={budget:1200,cycleLen:28,periodLen:5,
  {id:'r1',name:'Peau matin',steps:[{t:'Rinçage à l\'eau',n:'Eau tiède'},{t:'Sérum vitamine C',n:''},{t:'Crème hydratante',n:''},{t:'SPF 50',n:'Même s\'il fait gris'}]},
  {id:'r2',name:'Peau soir',steps:[{t:'Démaquillant',n:'Huile ou baume'},{t:'Nettoyant doux',n:''},{t:'Actif du jour',n:'Selon le planning'},{t:'Crème de nuit',n:''}]},
  {id:'r3',name:'Cheveux',steps:[{t:'Hydrater les longueurs',n:'Leave-in'},{t:'Sceller',n:'Huile ou beurre'},{t:'Protéger pour la nuit',n:'Bonnet ou taie en satin'}]}]};
-const RCOL=['var(--c2)','var(--c3)','var(--c4)','#c0567f','#7b6cd9','#d9a63a'];
+const RCOL=['var(--c2)','var(--c3)','var(--c4)','#d77fae','#7b6cd9','#d9a63a'];
 const SHOP_CATS=['Fruits & légumes','Frais','Épicerie','Boissons','Hygiène & beauté','Maison','Autre'];
 const OUT_CATS=['Courses','Logement','Factures & abonnements','Transport','Beauté','Restos & sorties','Shopping','Santé','Crédits & cartes','Autre'];
 const CATCOL=['#5fae8b','#3d6fd1','#7b6cd9','#ff7a45','#e98fb3','#d9a63a','#c2185b','#2aa6a6','#a05a2c','#9a8a95'];
@@ -97,7 +100,7 @@ function listen(){
 }
 async function startApp(){
  try{await loadAll()}catch(e){console.error(e);authView('error');return}
- ready=true;setSync('Synchronisé sur tous tes appareils');listen();document.body.classList.remove('locked');route();
+ ready=true;setSync('Synchronisé sur tous tes appareils');listen();document.body.classList.remove('locked');route();loadStickers();
 }
 
 /* ---------- connexion + double authentification ---------- */
@@ -152,9 +155,27 @@ let idleT=null;const IDLE=30*60*1000;
 function bump(){clearTimeout(idleT);idleT=setTimeout(()=>{if(ready){toast('Session verrouillée après 30 min d\'inactivité');logout()}},IDLE)}
 ['pointerdown','keydown','visibilitychange'].forEach(x=>addEventListener(x,bump,{passive:true}));bump();
 
+/* ---------- stickers (images perso, bucket privé) ---------- */
+const STK={};
+function heroStk(){const st=(settings().stickers||[]).slice(0,2).filter(x=>STK[x.path]);return st.length?`<div class="stk">${st.map(x=>`<img alt="" src="${STK[x.path]}">`).join('')}</div>`:''}
+async function loadStickers(){for(const x of settings().stickers||[]){if(STK[x.path])continue;const {data,error}=await sb.storage.from('dash-stickers').download(x.path);if(!error&&data)STK[x.path]=URL.createObjectURL(data)}render(true)}
+async function addSticker(file){
+ if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type)||file.size>2097152){toast('Image PNG, JPG, WebP ou GIF de 2 Mo maximum');return}
+ const path=userId+'/'+uid()+'.'+file.type.split('/')[1];
+ const {error}=await sb.storage.from('dash-stickers').upload(path,file,{contentType:file.type,upsert:false});
+ if(error){toast('Envoi impossible : '+error.message);return}
+ STK[path]=URL.createObjectURL(file);setSettings({stickers:[...(settings().stickers||[]),{path}]});acctDlg();
+}
+async function delSticker(path){await sb.storage.from('dash-stickers').remove([path]);setSettings({stickers:(settings().stickers||[]).filter(x=>x.path!==path)});acctDlg()}
+document.addEventListener('change',e=>{if(e.target.id==='stkf'&&e.target.files[0])addSticker(e.target.files[0])});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-stkdel]');if(b)delSticker(b.dataset.stkdel)});
+
 /* ---------- sauvegarde ---------- */
 function acctDlg(){
  openDlg(`<h2 style="margin-bottom:14px">Mon compte</h2><p class="mute" style="margin:0 0 14px">Tes données sont stockées dans ta base Supabase, protégées par ton mot de passe et ta double authentification.</p>
+ <h3 style="margin:0 0 6px">Mes stickers</h3><p class="mute" style="margin:0;font-size:13px">Ajoute tes images préférées (Hello Kitty, Kuromi…). Les 2 premières s'affichent sur Aujourd'hui, la 3e dans le menu. Elles restent privées.</p>
+ <div class="stkl">${(settings().stickers||[]).map(x=>`<div>${STK[x.path]?`<img alt="" src="${STK[x.path]}">`:'<span class="mute">…</span>'}<button type="button" data-stkdel="${esc(x.path)}" aria-label="Retirer">×</button></div>`).join('')}</div>
+ <label class="btn ghost sm" style="cursor:pointer;margin-bottom:16px">+ Ajouter une image<input type="file" id="stkf" accept="image/png,image/jpeg,image/webp,image/gif" style="position:absolute;opacity:0;width:1px;height:1px"></label>
  <div class="row" style="margin-bottom:12px"><button type="button" class="btn ghost" data-acct="export">Télécharger une sauvegarde</button><label class="btn ghost" style="cursor:pointer">Importer une sauvegarde<input type="file" id="bkp" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
  <details style="margin-bottom:12px"><summary>Coller des données copiées depuis l'ancienne version</summary><textarea id="bkptxt" style="min-height:100px;margin-top:8px" placeholder="Colle ici"></textarea><button type="button" class="btn ghost sm" data-acct="paste" style="margin-top:8px">Importer le texte collé</button></details>
  <p class="mute" style="font-size:13px;margin:0 0 14px">La sauvegarde contient tes données de santé : garde-la dans un endroit sûr.</p>
@@ -177,13 +198,13 @@ document.addEventListener('change',e=>{if(e.target.id==='bkp'&&e.target.files[0]
 let view='aujourdhui',dayK=today(),sel=today(),calM=null,moneyM=today().slice(0,7),cycD=today(),careD=today(),careTab='routine',
  shopList='main',histN=12,mealW=monday(today()),noteId=null,noteQ='',txType='out',txCat='Courses';
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2200)}
-function navHTML(){return '<div class="brand">Mon dashboard</div>'+VIEWS.map(([id,l])=>`<a href="#${id}" class="${view===id?'on':''}" aria-current="${view===id?'page':'false'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[id]}</svg><span>${l}</span></a>`).join('')+'<button class="acct" data-act="acct">Mon compte</button><div class="sync" id="sync">'+esc(syncTxt)+'</div>'}
+function navHTML(){const st=settings().stickers||[],sideS=st[2]||st[0];return '<div class="brand">'+BOW+'Mon dashboard</div>'+VIEWS.map(([id,l])=>`<a href="#${id}" class="${view===id?'on':''}" aria-current="${view===id?'page':'false'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[id]}</svg><span>${l}</span></a>`).join('')+(sideS&&STK[sideS.path]?'<div class="side-stk"><img alt="" src="'+STK[sideS.path]+'"></div>':'')+'<button class="acct" data-act="acct">Mon compte</button><div class="sync" id="sync">'+esc(syncTxt)+'</div>'}
 const X=id=>`<button class="x" data-act="del" data-id="${esc(id)}" aria-label="Supprimer">×</button>`;
 function head(t,sub,right=''){return `<div class="head"><div><h1>${t}</h1>${sub?`<p>${sub}</p>`:''}</div>${right}</div>`}
 const navBtns=(act,lbl='Aujourd\'hui')=>`<div class="row"><button class="btn ghost" data-act="${act}" data-v="-1" aria-label="Précédent">‹</button><button class="btn ghost" data-act="${act}" data-v="0">${lbl}</button><button class="btn ghost" data-act="${act}" data-v="1" aria-label="Suivant">›</button></div>`;
 const dayDoc=k=>S.get('day-'+k)||{id:'day-'+k,k:'day',date:k,water:0,mood:null,energy:null,trk:[],hab:[]};
 const careDoc=k=>S.get('care-'+k)||{id:'care-'+k,k:'care',date:k,done:{},wash:[]};
-const sm=t=>`<span class="mute" style="font:400 14px 'DM Sans',sans-serif">${t}</span>`;
+const sm=t=>`<span class="mute" style="font:400 14px Poppins,sans-serif">${t}</span>`;
 
 /* ---------- day progress ---------- */
 function progress(k){
@@ -240,8 +261,8 @@ function vToday(){
  const m=t.slice(0,7),spent=all('tx').filter(o=>o.type==='out'&&o.date.startsWith(m)).reduce((a,o)=>a+o.amt,0)+all('bill').reduce((a,o)=>a+o.amt,0);
  const mon=monday(k);const h=new Date().getHours();
  const label=[d.tag,st.skinWeek[wd(k)]].filter(Boolean).join(' · ');
- return `<div class="card hero today"><div><h1>${h<5||h>=18?'Bonsoir':'Bonjour'} Amina</h1><p class="sub">${cap(fmtD(k))}${label?' · '+esc(label):''}</p></div>
-  <div class="stat">${stones(pr.p)}<div><div class="big">${pr.pct}%</div><div style="color:#f8cfe0">${pr.done} sur ${pr.tot} fait</div><ul class="legend2">${pr.p.map(x=>`<li><i style="--c:${x[3]}"></i>${x[0]} <span style="opacity:.7">${x[1]}/${x[2]}</span></li>`).join('')}</ul></div></div></div>
+ return `<div class="card hero today"><span class="deco" style="top:14px;left:46%;width:46px;transform:rotate(-12deg)">${BOW}</span><span class="deco" style="bottom:16px;left:52%;width:30px;transform:rotate(10deg)">${SKULL}</span><span class="deco" style="top:30px;left:38%;width:14px">${STAR('#e7a8c8')}</span><span class="deco" style="bottom:30px;left:44%;width:10px">${STAR('#f4eef2')}</span><div><h1>${h<5||h>=18?'Bonsoir':'Bonjour'}, <span class="hi">Amina</span></h1><p class="sub">${cap(fmtD(k))}${label?' · '+esc(label):''}</p></div>
+  <div class="stat">${heroStk()}${stones(pr.p)}<div><div class="big">${pr.pct}%</div><div style="color:#f8cfe0">${pr.done} sur ${pr.tot} fait</div><ul class="legend2">${pr.p.map(x=>`<li><i style="--c:${x[3]}"></i>${x[0]} <span style="opacity:.7">${x[1]}/${x[2]}</span></li>`).join('')}</ul></div></div></div>
  <div class="row" style="justify-content:space-between;margin-bottom:10px"><b>${short(mon)} – ${short(addD(mon,6))}</b>${navBtns('dayw')}</div>
  <div class="week">${[0,1,2,3,4,5,6].map(i=>{const dk=addD(mon,i),p=progress(dk);return `<button class="${dk===k?'on':''}" data-act="dayk" data-v="${dk}" aria-label="${fmtD(dk)}">${JC[i]}${miniRing(p.pct,parse(dk).getDate())}<small>${esc((st.skinWeek[i]||'').split(' · ')[0])}</small></button>`}).join('')}</div>
  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))">
@@ -367,6 +388,24 @@ function vNotes(){
  :'<div class="paper"><p class="empty">Crée ta première page avec le bouton +.</p></div>'}</div></div>`;
 }
 
+function lineChart(y,m,out,bills){
+ const n=new Date(y,m,0).getDate(),daily=Array(n).fill(0);
+ out.forEach(o=>daily[+o.date.slice(8)-1]+=o.amt);bills.forEach(o=>daily[Math.min(n,o.due)-1]+=o.amt);
+ const t=today(),ym=y+'-'+pad(m),last=t.slice(0,7)===ym?+t.slice(8):t.slice(0,7)>ym?n:0;
+ const cum=[];daily.reduce((a,v,i)=>(cum[i]=a+v),0);
+ const W=640,H=220,L=46,R=12,T=16,B=26,max=Math.max(...cum.slice(0,Math.max(last,1)),1)*1.15;
+ const X=i=>L+(W-L-R)*i/(n-1),Y=v=>T+(H-T-B)*(1-v/max);
+ const pts=cum.slice(0,Math.max(last,1)).map((v,i)=>[X(i),Y(v)]);
+ let d='M'+pts[0].join(' ');for(let i=1;i<pts.length;i++){const[a,b]=[pts[i-1],pts[i]],cx=(a[0]+b[0])/2;d+=` C${cx} ${a[1]} ${cx} ${b[1]} ${b[0]} ${b[1]}`}
+ const lp=pts[pts.length-1];const ticks=[0,.5,1].map(f=>max/1.15*f);
+ if(!last)return '<p class="empty">Ce mois n\'a pas encore commencé.</p>';
+ return `<svg class="line" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dépenses cumulées : ${eur(cum[last-1])} au ${last}"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c58fb6" stop-opacity=".45"/><stop offset="1" stop-color="#c58fb6" stop-opacity="0"/></linearGradient></defs>
+ ${ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#ffffff12"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${Math.round(v)}€</text>`).join('')}
+ ${[1,8,15,22,n].map(i=>`<text x="${X(i-1)}" y="${H-6}" text-anchor="middle">${i}</text>`).join('')}
+ <path d="${d} L${lp[0]} ${H-B} L${L} ${H-B}Z" fill="url(#lg)"/><path d="${d}" fill="none" stroke="#e7b8d4" stroke-width="2.5"/>
+ <line x1="${lp[0]}" x2="${lp[0]}" y1="${lp[1]}" y2="${H-B}" stroke="#e7b8d4" stroke-dasharray="3 4"/><circle cx="${lp[0]}" cy="${lp[1]}" r="7" fill="#f6c6de" stroke="#0e0c0f" stroke-width="3"/>
+ <g transform="translate(${Math.min(lp[0]-60,W-R-120)},${Math.max(lp[1]-62,2)})"><rect width="120" height="44" rx="10" fill="#1a1519" stroke="#2f262d"/><text x="12" y="17">${last} ${MC[m-1]}</text><text x="12" y="35" style="fill:#f4eef2;font-size:14px;font-weight:500">${eur(cum[last-1])}</text></g></svg>`;
+}
 function vMoney(){
  const st=settings();const [y,m]=moneyM.split('-').map(Number);
  const txs=all('tx').filter(o=>o.date.startsWith(moneyM)).sort((a,b)=>b.date.localeCompare(a.date)||b.u-a.u);
@@ -398,6 +437,7 @@ function vMoney(){
   <form class="add" data-form="bill" style="margin:14px 0 0"><input name="t" placeholder="Loyer, Netflix, forfait…" required autocomplete="off" style="flex-basis:100%"><input name="amt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Montant €" required><input name="due" type="number" min="1" max="31" placeholder="Jour" required aria-label="Jour d'échéance"><select name="cat" aria-label="Catégorie">${OUT_CATS.map(c=>`<option ${c==='Factures & abonnements'?'selected':''}>${c}</option>`).join('')}</select><button class="plus" aria-label="Ajouter">+</button></form></div>
  <div class="col"><div class="card"><h2>Où va l'argent</h2>${byCat.map(([c,v])=>`<div style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><span><span class="dot" style="--c:${catC(c)}"></span>${esc(c)}</span><b>${eur(v)}</b></div><div class="bar"><i style="width:${v/max*100}%;background:${catC(c)}"></i></div></div>`).join('')||'<p class="empty">Pas encore de dépenses ce mois-ci.</p>'}</div>
  <div class="card"><h2>Dépenses par semaine <small>hors factures</small></h2><div class="wk" style="grid-template-columns:repeat(${Math.ceil(days/7)},minmax(0,1fr))">${wks.slice(0,Math.ceil(days/7)).map((v,i)=>`<div><b style="color:var(--ink)">${v?eur(v):''}</b><i style="height:${v/wmax*75}%"></i>Sem. ${i+1}</div>`).join('')}</div></div></div>
+ <div class="card" style="grid-column:1/-1"><h2>Évolution du mois <small>dépenses cumulées, factures comprises</small></h2>${lineChart(y,m,out,bills)}</div>
  <div class="card" style="grid-column:1/-1"><h2>Mouvements <small>${txs.length}</small></h2><ul class="list">${txs.map(o=>`<li><span class="tag">${short(o.date)}</span><span class="t"><span>${esc(o.t||o.cat)}</span><small>${esc(o.cat)}</small></span><span class="amt ${o.type}">${o.type==='in'?'+':'−'}${eur(o.amt)}</span>${X(o.id)}</li>`).join('')||'<li class="empty">Aucun mouvement.</li>'}</ul></div>
  </div>`;
 }
@@ -408,7 +448,7 @@ function vCycle(){
  let ring='';
  if(c.last){const cl=Math.max(c.cl,c.dayN);const arc=(a,b,col)=>`<circle cx="120" cy="120" r="${R}" fill="none" stroke="${col}" stroke-width="22" stroke-dasharray="${(b-a)/cl*C} ${C}" stroke-dashoffset="${-a/cl*C}" transform="rotate(-90 120 120)"/>`;
   const ov=c.ov;const ang=((c.dayN-.5)/cl)*2*Math.PI-Math.PI/2;
-  ring=`<svg class="ring" viewBox="0 0 240 240" role="img" aria-label="Jour ${c.dayN} du cycle">${arc(0,cl,'var(--blush)')}${arc(0,c.pl,'#c0567f')}${arc(ov-6,ov+1,'#6fbf9c')}<circle cx="${120+R*Math.cos(ang)}" cy="${120+R*Math.sin(ang)}" r="14" fill="var(--acc)" stroke="var(--panel)" stroke-width="4"/><text x="120" y="118" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="48" fill="currentColor">J${c.dayN}</text><text x="120" y="146" text-anchor="middle" font-size="14" fill="currentColor" opacity=".7">sur ~${c.cl} jours</text></svg>`}
+  ring=`<svg class="ring" viewBox="0 0 240 240" role="img" aria-label="Jour ${c.dayN} du cycle">${arc(0,cl,'var(--blush)')}${arc(0,c.pl,'#d77fae')}${arc(ov-6,ov+1,'#6fbf9c')}<circle cx="${120+R*Math.cos(ang)}" cy="${120+R*Math.sin(ang)}" r="14" fill="var(--acc)" stroke="var(--panel)" stroke-width="4"/><text x="120" y="118" text-anchor="middle" font-family="Poppins" font-weight="700" font-size="48" fill="currentColor">J${c.dayN}</text><text x="120" y="146" text-anchor="middle" font-size="14" fill="currentColor" opacity=".7">sur ~${c.cl} jours</text></svg>`}
  const hist=c.starts.slice(-histN).reverse();
  const cnt={};all('cyc').forEach(o=>(o.sym||[]).forEach(x=>{if(SYMALL.includes(x))cnt[x]=(cnt[x]||0)+1}));const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,8),tmax=top[0]?.[1]||1;
  return head('Suivi du cycle',c.last?c.phase:'Commence par noter le premier jour de tes règles')+
@@ -424,7 +464,7 @@ function vCycle(){
  </div>
  <div class="card"><h2>Mes cycles</h2>
   <div class="kpis"><div class="kpi"><span class="mute">Durée moyenne</span><b>${c.cl} j</b></div><div class="kpi"><span class="mute">Règles</span><b>${c.pl} j</b></div></div>
-  <div style="margin-top:14px">${hist.map((s,i)=>{const nx=c.starts[c.starts.length-i];const len=nx?diff(s,nx):c.dayN;let pl=0;while(c.set.has(addD(s,pl))||c.set.has(addD(s,pl+1)))pl++;pl=Math.max(pl,1);return `<div style="margin-bottom:10px"><div class="row" style="justify-content:space-between;font-size:14px"><span>${parse(s).getDate()} ${MC[parse(s).getMonth()]} ${parse(s).getFullYear()}</span><b>${nx?len+' j':'en cours · J'+len}</b></div><div class="bar" style="height:12px;background:var(--blush)"><i style="width:${Math.min(100,len/45*100)}%;background:linear-gradient(90deg,#c0567f ${pl/len*100}%,#e98fb3 ${pl/len*100}%)"></i></div></div>`}).join('')||'<p class="empty">Ton historique apparaîtra ici.</p>'}
+  <div style="margin-top:14px">${hist.map((s,i)=>{const nx=c.starts[c.starts.length-i];const len=nx?diff(s,nx):c.dayN;let pl=0;while(c.set.has(addD(s,pl))||c.set.has(addD(s,pl+1)))pl++;pl=Math.max(pl,1);return `<div style="margin-bottom:10px"><div class="row" style="justify-content:space-between;font-size:14px"><span>${parse(s).getDate()} ${MC[parse(s).getMonth()]} ${parse(s).getFullYear()}</span><b>${nx?len+' j':'en cours · J'+len}</b></div><div class="bar" style="height:12px;background:var(--blush)"><i style="width:${Math.min(100,len/45*100)}%;background:linear-gradient(90deg,#d77fae ${pl/len*100}%,#e98fb3 ${pl/len*100}%)"></i></div></div>`}).join('')||'<p class="empty">Ton historique apparaîtra ici.</p>'}
   ${c.starts.length>histN?`<button class="btn ghost sm" data-act="histmore">Voir plus de cycles</button>`:''}</div>
   <p class="mute" style="font-size:13px;margin:14px 0 0">${c.starts.length} cycle${c.starts.length>1?'s':''} enregistré${c.starts.length>1?'s':''}. Les cycles de plus de 50 jours ne comptent pas dans la moyenne. Durée par défaut : <button class="btn ghost sm" data-act="cycset">${settings().cycleLen} j / ${settings().periodLen} j</button>. Ce sont des estimations, pas un moyen de contraception.</p>
  </div>
@@ -451,7 +491,7 @@ addEventListener('hashchange',route);
 
 /* ---------- dialogs ---------- */
 const dlg=$('#dlg');
-function openDlg(html,onSubmit){dlg.innerHTML='<form>'+html+'</form>';dlg.showModal();const f=dlg.querySelector('form');f.onsubmit=e=>{e.preventDefault();const v=e.submitter?.value;if(v==='cancel'){dlg.close();return}onSubmit(new FormData(f),v);dlg.close()};const i=f.querySelector('input:not([type=hidden]),textarea');i&&i.focus()}
+function openDlg(html,onSubmit){dlg.innerHTML='<form>'+html+'</form>';if(!dlg.open)dlg.showModal();const f=dlg.querySelector('form');f.onsubmit=e=>{e.preventDefault();const v=e.submitter?.value;if(v==='cancel'){dlg.close();return}onSubmit(new FormData(f),v);dlg.close()};const i=f.querySelector('input:not([type=hidden]),textarea');i&&i.focus()}
 const dlgBtns=delLbl=>`<div class="row" style="justify-content:space-between;margin-top:14px">${delLbl?`<button class="btn ghost" value="delete" formnovalidate>${delLbl}</button>`:'<span></span>'}<span class="row"><button class="btn ghost" value="cancel" formnovalidate>Annuler</button><button class="btn" value="save">Enregistrer</button></span></div>`;
 function routineDlg(r){
  const st=settings();const isNew=!r;r=r||{id:uid(),name:'',steps:[]};
