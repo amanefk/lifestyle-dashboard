@@ -156,10 +156,12 @@ function bump(){clearTimeout(idleT);idleT=setTimeout(()=>{if(ready){toast('Sessi
 function acctDlg(){
  openDlg(`<h2 style="margin-bottom:14px">Mon compte</h2><p class="mute" style="margin:0 0 14px">Tes données sont stockées dans ta base Supabase, protégées par ton mot de passe et ta double authentification.</p>
  <div class="row" style="margin-bottom:12px"><button type="button" class="btn ghost" data-acct="export">Télécharger une sauvegarde</button><label class="btn ghost" style="cursor:pointer">Importer une sauvegarde<input type="file" id="bkp" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
+ <details style="margin-bottom:12px"><summary>Coller des données copiées depuis l'ancienne version</summary><textarea id="bkptxt" style="min-height:100px;margin-top:8px" placeholder="Colle ici"></textarea><button type="button" class="btn ghost sm" data-acct="paste" style="margin-top:8px">Importer le texte collé</button></details>
  <p class="mute" style="font-size:13px;margin:0 0 14px">La sauvegarde contient tes données de santé : garde-la dans un endroit sûr.</p>
  <div class="row" style="justify-content:space-between"><button type="button" class="btn" data-auth="logout">Se déconnecter</button><button class="btn ghost" value="cancel" formnovalidate>Fermer</button></div>`,()=>{});
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-acct]');if(!b)return;
+ if(b.dataset.acct==='paste'){const t=$('#bkptxt').value;importBackup({text:async()=>t});return}
  const blob=new Blob([JSON.stringify({app:'lifestyle-dashboard',v:1,exported:new Date().toISOString(),items:[...S.values()]},null,1)],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dashboard-sauvegarde-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
 async function importBackup(file){
