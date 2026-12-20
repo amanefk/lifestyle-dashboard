@@ -1,0 +1,8 @@
+# Jamais de données personnelles dans le dépôt
+*sauvegarde*.json
+measurements.json
+profile.json
+*.env
+.env*
+node_modules/
+.DS_Store
