@@ -21,6 +21,12 @@ Site statique (HTML, CSS, JS sans build) qui stocke tout dans Supabase.
 3. Authentication → URL Configuration → ajouter l'adresse du site dans **Redirect URLs** (pour « mot de passe oublié »).
 4. Authentication → Multi-Factor → TOTP activé (par défaut).
 
+## Mise en ligne (Vercel)
+
+Le site est hébergé sur Vercel depuis ce dépôt privé : chaque push sur `main` redéploie automatiquement.
+`vercel.json` ajoute les en-têtes de sécurité (CSP, interdiction d'affichage dans une iframe, HSTS…).
+Pense à mettre l'adresse Vercel dans les Redirect URLs de Supabase.
+
 ## Fichiers
 
 - `index.html`, `styles.css`, `app.js` : l'app
